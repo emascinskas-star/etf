@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ETF Savings Calculator</title>
+<meta name="description" content="A simple calculator for beginners: see how a starting amount plus monthly investing in ETFs could grow over the years.">
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f6f6f4; --surface:#ffffff; --surface-2:#f0f0ee; --border:#e2e2de;
+  --text:#191919; --text-2:#5f5f5f; --text-3:#8a8a8a;
+  --accent:#6a4ce2; --accent-soft:#ece8fc;
+  --grid:#ececec; --neutral:#9a9a9a; --good:#0a7d26;
+  --warn-bg:#fff4e0; --warn-text:#8a5300;
+  --f-acwi:#257de0; --f-ndx:#f47230; --f-eur:#00b894; --f-em:#f2a600; --f-ing:#ee7fac;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    color-scheme: dark;
+    --bg:#121212; --surface:#1c1c1c; --surface-2:#262626; --border:#333333;
+    --text:#efefef; --text-2:#b0b0b0; --text-3:#8a8a8a;
+    --accent:#9887ef; --accent-soft:#2a2540;
+    --grid:#2c2c2c; --neutral:#7a7a7a; --good:#3cc95a;
+    --warn-bg:#3a2c10; --warn-text:#f2c46b;
+    --f-acwi:#338ced; --f-ndx:#e76624; --f-eur:#00a888; --f-em:#d28e05; --f-ing:#e24d8b;
+  }
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html,body{margin:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15.5px;line-height:1.5}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 20px 60px}
+header h1{font-size:28px;margin:0 0 6px;letter-spacing:-.01em}
+header p{margin:0;color:var(--text-2);max-width:720px}
+.layout{display:grid;grid-template-columns:400px 1fr;gap:20px;margin-top:22px;align-items:start}
+.layout>*{min-width:0}
+@media (max-width:960px){.layout{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px}
+.card + .card{margin-top:16px}
+.step{display:flex;align-items:center;gap:10px;margin:0 0 14px;font-size:17px}
+.step b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:13.5px;flex:none}
+.field{margin-bottom:20px}
+.field:last-child{margin-bottom:0}
+.field-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.field-head label{font-weight:600}
+.help{color:var(--text-2);font-size:13px;margin:6px 0 0}
+.numbox{display:flex;align-items:center;gap:4px;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:2px 10px}
+.numbox input{width:90px;border:0;background:transparent;color:var(--text);font:inherit;font-weight:700;text-align:right;padding:5px 0}
+.numbox input:focus{outline:none}
+.numbox:focus-within{border-color:var(--accent)}
+.numbox span{color:var(--text-2);font-size:13.5px}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0}
+input[type=range]:disabled{opacity:.4}
+.scale{display:flex;justify-content:space-between;color:var(--text-3);font-size:12px;margin-top:2px}
+.seg{display:flex;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:3px}
+.seg button{flex:1;border:0;line-height:1.25;background:transparent;color:var(--text-2);font:inherit;font-size:13.5px;padding:7px 10px;border-radius:7px;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--text);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.fund{border:1px solid var(--border);border-radius:11px;padding:12px;margin-bottom:10px;transition:border-color .15s}
+.fund.on{border-color:var(--accent)}
+.fund-top{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.fund-top input{margin-top:3px;accent-color:var(--accent);width:17px;height:17px;flex:none}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.fund-top .dot{margin-top:6px}
+.fund-name{font-weight:600}
+.fund-desc{color:var(--text-2);font-size:13px;margin-top:2px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag{font-size:11.5px;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--text-2)}
+.fund-alloc{margin-top:12px;display:grid;gap:10px}
+.alloc-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+.alloc-row .lbl{font-size:12.5px;color:var(--text-2);margin-bottom:2px}
+.alloc-total{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin:12px 0;gap:8px;flex-wrap:wrap}
+.pill{padding:2px 9px;border-radius:999px;font-weight:700;font-size:13px}
+.pill.ok{background:var(--accent-soft);color:var(--accent)}
+.pill.bad{background:var(--warn-bg);color:var(--warn-text)}
+.btn{border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;font-size:13.5px;padding:6px 12px;border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.kpis{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:12px}
+@media (max-width:700px){.kpis{grid-template-columns:1fr 1fr}.kpi.hero{grid-column:span 2}}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px}
+.kpi .k{font-size:13px;color:var(--text-2)}
+.kpi .v{font-size:26px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:12.5px;color:var(--text-3);margin-top:2px}
+.kpi.hero{background:var(--accent-soft);border-color:transparent}
+.kpi.hero .v{font-size:34px}
+.summary{font-size:16.5px;margin:16px 2px 0;line-height:1.6}
+.chart-box{position:relative;height:330px}
+.chart-box svg{width:100%;height:100%;display:block;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.15);min-width:210px;z-index:2}
+.tip b{display:block;margin-bottom:4px}
+.tip .r{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:13.5px;color:var(--text-2);margin-bottom:10px}
+.legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:6px}
+.legend i.dash{border-top-style:dashed;border-top-width:2px}
+.legend i.area{height:11px;border:0;border-radius:2px}
+h2{font-size:17px;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:8px;text-align:right;border-bottom:1px solid var(--border);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text-2);font-weight:600;font-size:13px}
+tfoot td{font-weight:700;border-bottom:0}
+.tbl-wrap{overflow-x:auto}
+.learn{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.learn{grid-template-columns:1fr}}
+.learn div{background:var(--surface-2);border-radius:10px;padding:12px 14px}
+.learn h3{font-size:14.5px;margin:0 0 4px}
+.learn p{margin:0;font-size:13.5px;color:var(--text-2)}
+details summary{cursor:pointer;color:var(--text-2);font-size:13.5px}
+details[open] summary{margin-bottom:10px}
+.ret-table input{width:60px;background:var(--surface-2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:3px 6px;font:inherit;font-size:13.5px;text-align:right}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+footer{margin-top:28px;color:var(--text-3);font-size:13px;max-width:860px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>ETF Savings Calculator</h1>
+    <p>See how your money could grow if you invest a starting amount and then a fixed amount every month. Move the sliders and watch the results change.</p>
+  </header>
+
+  <div class="layout">
+    <!-- ============ INPUTS ============ -->
+    <aside>
+      <div class="card">
+        <div class="step"><b>1</b><span>How much do you invest?</span></div>
+
+        <div class="field">
+          <div class="field-head"><label for="lump-n">Starting amount</label>
+            <div class="numbox"><span>€</span><input id="lump-n" type="number" min="0" step="500" inputmode="decimal"></div></div>
+          <input id="lump-r" type="range" min="0" max="100000" step="500" aria-label="Starting amount">
+          <div class="scale"><span>€0</span><span>€100,000</span></div>
+          <p class="help">Money you invest once, on day one. Can be €0.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head"><label for="monthly-n">Every month</label>
+            <div class="numbox"><span>€</span><input id="monthly-n" type="number" min="0" step="25" inputmode="decimal"></div></div>
+          <input id="monthly-r" type="range" min="0" max="3000" step="25" aria-label="Monthly amount">
+          <div class="scale"><span>€0</span><span>€3,000</span></div>
+          <p class="help" id="eur-mode-hint" hidden>You chose “€ per fund”, so these totals add up the amounts you set for each fund in step 3.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head"><label for="years-n">For how long?</label>
+            <div class="numbox"><input id="years-n" type="number" min="1" max="40" step="1" style="width:44px"><span>years</span></div></div>
+          <input id="years-r" type="range" min="1" max="40" step="1" aria-label="Number of years">
+          <div class="scale"><span>1 year</span><span>40 years</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="step"><b>2</b><span>How fast could it grow?</span></div>
+        <div class="seg" role="group" aria-label="Growth assumption">
+          <button id="preset-caut" type="button">Careful</button>
+          <button id="preset-avg" type="button">Long-term average</button>
+          <button id="preset-hist" type="button">Last 10 years</button>
+        </div>
+        <p class="help" id="preset-help"></p>
+        <details style="margin-top:10px">
+          <summary>Change the yearly growth per fund yourself</summary>
+          <table class="ret-table"><tbody id="ret-body"></tbody></table>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="step"><b>3</b><span>Which funds?</span></div>
+        <div class="seg" role="group" aria-label="How to split">
+          <button id="mode-pct" type="button">Split by %</button>
+          <button id="mode-eur" type="button">Set € per fund</button>
+        </div>
+        <div id="alloc-total" class="alloc-total"></div>
+        <div id="fund-list"></div>
+      </div>
+    </aside>
+
+    <!-- ============ RESULTS ============ -->
+    <main>
+      <div class="kpis" id="kpis"></div>
+      <p class="summary" id="summary"></p>
+
+      <div class="card" style="margin-top:12px">
+        <h2>How your money grows</h2>
+        <div class="legend" id="legend"></div>
+        <div class="chart-box" id="chart-box"><svg id="chart" role="img" aria-label="Your money over time"></svg><div id="tip" class="tip" hidden></div></div>
+        <p class="help">The grey area is the money you put in yourself. The gap above it is growth. Markets go up and down, so the real result could land anywhere between the dashed lines, or even outside them.</p>
+      </div>
+
+      <div class="card">
+        <h2>Per fund</h2>
+        <div class="tbl-wrap"><table id="fund-table"></table></div>
+      </div>
+
+      <div class="card">
+        <h2>Good to know</h2>
+        <div class="learn">
+          <div><h3>What is an ETF?</h3><p>A fund that buys many companies at once and trades on the stock exchange. One ETF can hold hundreds or thousands of companies, so you spread your risk.</p></div>
+          <div><h3>Why invest every month?</h3><p>You buy at high and low prices, so it averages out. You don't need to guess the right moment, and it becomes a habit.</p></div>
+          <div><h3>Growth on growth</h3><p>Growth is reinvested and grows too (“compound interest”). That's why the line curves upward and why time matters most.</p></div>
+          <div><h3>It's not guaranteed</h3><p>Some years you'll be down, sometimes 20–30% or more. Only invest money you won't need for at least 5–10 years.</p></div>
+        </div>
+      </div>
+
+      <div class="toolbar" style="margin-top:16px">
+        <button class="btn" id="share-btn" type="button">Copy link to my plan</button>
+        <button class="btn" id="reset-btn" type="button">Start over</button>
+        <span class="help" id="share-msg" style="margin:0"></span>
+      </div>
+
+      <footer>
+        <p>This is a simple estimate that assumes the same growth every year, with fund fees already included in the growth rates. It leaves out broker fees and taxes. “Long-term average” is based on 20–25 years of index history in euros, adjusted down where the last decade was unusually strong. “Last 10 years” uses 2016–2026 averages. Past growth does not promise future growth. This calculator is for learning, not financial advice.</p>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<script>
+/* ================= FUNDS ================= */
+const FUNDS = [
+  {id:'acwi', name:'Amundi Prime All Country World', short:'All-World', isin:'IE0003XJA0J9',
+   desc:'About 3,200 companies from all over the world. A common first choice and a good “base” fund.', risk:'Medium risk', hist:11.6, avg:7.5, caut:5.5},
+  {id:'ndx', name:'Amundi Core Nasdaq-100', short:'Nasdaq-100', isin:'LU1829221024',
+   desc:'The 100 biggest tech-heavy US companies (Apple, NVIDIA, Microsoft…). Grew fast, but swings a lot.', risk:'Higher risk', hist:19.0, avg:9.0, caut:6.5},
+  {id:'eur', name:'Amundi MSCI Europe ESG Selection', short:'Europe ESG', isin:'LU1940199711',
+   desc:'About 200 large European companies chosen for good sustainability scores.', risk:'Medium risk', hist:9.0, avg:6.5, caut:5.0},
+  {id:'em', name:'Amundi Core MSCI Emerging Markets', short:'Emerging Markets', isin:'LU2573967036',
+   desc:'Companies in growing economies like Taiwan, China, Korea and India. Can rise and fall sharply.', risk:'Higher risk', hist:8.8, avg:6.5, caut:5.0},
+  {id:'ing', name:'ING Portfolio Dynamic (bank fund)', short:'ING Dynamic', isin:'IE000SY5JEY0',
+   desc:'Managed by the bank: about 90% shares, 10% bonds. Much higher yearly fees than the ETFs.', risk:'Medium risk', hist:8.0, avg:5.0, caut:3.5},
+];
+const BAND = 3; // good/bad case: ± this many % per year
+
+function defaults(){
+  const funds = {};
+  FUNDS.forEach(f => funds[f.id] = {on:false, pct:0, monthly:0, lump:0, ret:f.avg});
+  funds.acwi.on = true; funds.acwi.pct = 100;
+  return {lump:5000, monthly:250, years:20, mode:'pct', preset:'avg', funds};
+}
+let S = defaults();
+
+/* ================= HELPERS ================= */
+const $ = id => document.getElementById(id);
+const fmt = new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const eur = x => fmt.format(Math.round(x||0));
+const num = v => { const n = parseFloat(v); return isFinite(n) ? n : 0; };
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const onFunds = () => FUNDS.filter(f => S.funds[f.id].on);
+const pctSum = () => onFunds().reduce((a,f)=>a+S.funds[f.id].pct,0);
+
+/* ================= PLAN & MATH ================= */
+function plan(){
+  const on = onFunds();
+  if (S.mode==='eur') return on.map(f => ({f, ret:S.funds[f.id].ret, lump:S.funds[f.id].lump, monthly:S.funds[f.id].monthly}));
+  const tot = pctSum();
+  return on.map(f => { const w = tot>0 ? S.funds[f.id].pct/tot : 0; return {f, ret:S.funds[f.id].ret, lump:S.lump*w, monthly:S.monthly*w}; });
+}
+function totals(){
+  if (S.mode==='eur'){ const p = plan(); return {lump:p.reduce((a,x)=>a+x.lump,0), monthly:p.reduce((a,x)=>a+x.monthly,0)}; }
+  return {lump:S.lump, monthly:S.monthly};
+}
+/* invest at the start of each month, grow monthly */
+function simulate(items, shift=0){
+  const st = items.map(it => ({...it, V:0, paid:0}));
+  const yearly = [];
+  for (let m=0; m<S.years*12; m++){
+    for (const s of st){
+      const amt = s.monthly + (m===0 ? s.lump : 0);
+      s.V += amt; s.paid += amt;
+      s.V *= Math.pow(1 + Math.max(-99, s.ret+shift)/100, 1/12);
+    }
+    if ((m+1)%12===0) yearly.push({year:(m+1)/12, paid:st.reduce((a,s)=>a+s.paid,0), value:st.reduce((a,s)=>a+s.V,0)});
+  }
+  return {st, yearly, paid:st.reduce((a,s)=>a+s.paid,0), value:st.reduce((a,s)=>a+s.V,0)};
+}
+
+/* ================= UI: funds ================= */
+function buildFunds(){
+  const box = $('fund-list'); box.innerHTML = '';
+  for (const f of FUNDS){
+    const c = S.funds[f.id];
+    const el = document.createElement('div');
+    el.className = 'fund' + (c.on ? ' on' : '');
+    el.innerHTML = `
+      <label class="fund-top">
+        <input type="checkbox" data-on="${f.id}" ${c.on?'checked':''}>
+        <span class="dot" style="background:var(--f-${f.id})"></span>
+        <span><div class="fund-name">${esc(f.name)}</div>
+          <div class="fund-desc">${esc(f.desc)}</div>
+          <div class="tags"><span class="tag">${f.risk}</span><span class="tag">~${c.ret}% per year</span></div></span>
+      </label>
+      <div class="fund-alloc" ${c.on?'':'hidden'}>${allocControls(f,c)}</div>`;
+    box.appendChild(el);
+  }
+  box.querySelectorAll('[data-on]').forEach(cb => cb.addEventListener('change', e => {
+    const c = S.funds[e.target.dataset.on];
+    c.on = e.target.checked;
+    if (c.on && S.mode==='pct' && c.pct===0) c.pct = Math.max(0, 100 - pctSum());
+    if (c.on && S.mode==='eur' && c.monthly===0 && c.lump===0) c.monthly = 100;
+    buildFunds(); update();
+  }));
+  box.querySelectorAll('[data-pair]').forEach(inp => inp.addEventListener('input', e => {
+    const [id,key] = e.target.dataset.pair.split(':');
+    const v = Math.max(0, num(e.target.value));
+    S.funds[id][key] = v;
+    box.querySelectorAll(`[data-pair="${id}:${key}"]`).forEach(o => { if (o!==e.target) o.value = v; });
+    update();
+  }));
+}
+function allocControls(f,c){
+  if (S.mode==='pct'){
+    return `<div class="alloc-row"><input type="range" min="0" max="100" step="5" value="${c.pct}" data-pair="${f.id}:pct" aria-label="Share in ${esc(f.short)}">
+      <div class="numbox"><input type="number" min="0" max="100" step="5" value="${c.pct}" data-pair="${f.id}:pct" style="width:44px"><span>%</span></div></div>`;
+  }
+  return `<div class="alloc-row"><div><div class="lbl">Every month</div><input type="range" min="0" max="2000" step="25" value="${c.monthly}" data-pair="${f.id}:monthly" aria-label="Monthly in ${esc(f.short)}"></div>
+      <div class="numbox"><span>€</span><input type="number" min="0" step="25" value="${c.monthly}" data-pair="${f.id}:monthly" style="width:64px"></div></div>
+    <div class="alloc-row"><div class="lbl">Starting amount</div>
+      <div class="numbox"><span>€</span><input type="number" min="0" step="500" value="${c.lump}" data-pair="${f.id}:lump" style="width:64px"></div></div>`;
+}
+function renderAllocTotal(){
+  const el = $('alloc-total'), on = onFunds();
+  if (!on.length){ el.innerHTML = `<span class="pill bad">Tick at least one fund below</span>`; return; }
+  if (S.mode==='pct'){
+    const s = pctSum(), ok = s===100;
+    el.innerHTML = `<span>Total: <span class="pill ${ok?'ok':'bad'}">${s}%</span>${ok?'':' <span class="help">should be 100%</span>'}</span>
+      <span style="display:flex;gap:6px">${on.length>1?'<button class="btn" type="button" id="eq-btn">Split equally</button>':''}${ok?'':'<button class="btn" type="button" id="fix-btn">Fix to 100%</button>'}</span>`;
+    if ($('eq-btn')) $('eq-btn').onclick = () => spread(on, Array(on.length).fill(1));
+    if ($('fix-btn')) $('fix-btn').onclick = () => spread(on, on.map(f => S.funds[f.id].pct || 0));
+  } else {
+    const t = totals();
+    el.innerHTML = `<span>Total: <b>${eur(t.monthly)}</b> a month + <b>${eur(t.lump)}</b> to start</span>`;
+  }
+}
+/* set percentages proportional to weights, summing to exactly 100 */
+function spread(on, weights){
+  const tw = weights.reduce((a,b)=>a+b,0);
+  let left = 100;
+  on.forEach((f,i) => { const v = i<on.length-1 ? Math.round((tw ? weights[i]/tw : 1/on.length)*100) : left; S.funds[f.id].pct = v; left -= v; });
+  buildFunds(); update();
+}
+
+/* ================= UI: growth presets ================= */
+function buildReturns(){
+  $('ret-body').innerHTML = FUNDS.map(f => `<tr><td><span class="dot" style="background:var(--f-${f.id});margin-right:6px"></span>${esc(f.short)}</td>
+    <td><input type="number" step="0.5" value="${S.funds[f.id].ret}" data-ret="${f.id}" aria-label="${esc(f.short)} yearly growth"> % a year</td></tr>`).join('');
+  $('ret-body').querySelectorAll('[data-ret]').forEach(i => i.addEventListener('input', e => {
+    S.funds[e.target.dataset.ret].ret = num(e.target.value); S.preset = 'custom'; syncPreset(); buildFunds(); update();
+  }));
+}
+function syncPreset(){
+  ['hist','avg','caut'].forEach(k => $('preset-'+k).classList.toggle('on', S.preset===k));
+  $('preset-help').innerHTML =
+    S.preset==='avg'  ? '<b>Recommended.</b> Based on 20–25 years of history instead of only the last 10, and lowered where recent growth was unusually strong (especially the Nasdaq-100). For example, the All-World fund grew about 11.7% a year over the last 10 years, but about 6.6–8.7% a year over 20–25 years.'
+  : S.preset==='hist' ? '<b>Optimistic.</b> Each fund’s average from 2016–2026, which were unusually good years, especially for US tech (Nasdaq-100 ~19% a year). Don’t count on this repeating.'
+  : S.preset==='caut' ? '<b>Careful.</b> About 2% a year below the long-term average. A good test: if your plan still works with these numbers, you’re on safe ground.'
+  : 'You are using your own growth rates.';
+}
+function applyPreset(p){
+  S.preset = p;
+  FUNDS.forEach(f => S.funds[f.id].ret = f[p]);
+  syncPreset(); buildReturns(); buildFunds(); update();
+}
+
+/* ================= RESULTS ================= */
+function update(){
+  renderAllocTotal();
+  const eurMode = S.mode==='eur';
+  ['lump-r','lump-n','monthly-r','monthly-n'].forEach(id => $(id).disabled = eurMode);
+  $('eur-mode-hint').hidden = !eurMode;
+  if (eurMode){ const t = totals(); $('lump-n').value = Math.round(t.lump); $('lump-r').value = t.lump; $('monthly-n').value = Math.round(t.monthly); $('monthly-r').value = t.monthly; }
+
+  const items = plan();
+  const R = simulate(items), lo = simulate(items, -BAND), hi = simulate(items, BAND);
+  const growth = R.value - R.paid;
+  const mult = R.paid>0 ? R.value/R.paid : 0;
+
+  $('kpis').innerHTML = `
+    <div class="kpi hero"><div class="k">After ${S.years} year${S.years>1?'s':''} you could have</div><div class="v">${eur(R.value)}</div>
+      <div class="s">Could be roughly ${eur(lo.value)} to ${eur(hi.value)}</div></div>
+    <div class="kpi"><div class="k">You put in</div><div class="v">${eur(R.paid)}</div><div class="s">your own money</div></div>
+    <div class="kpi"><div class="k">Growth</div><div class="v" style="color:var(--good)">+${eur(growth)}</div><div class="s">what your money earned</div></div>`;
+
+  const t = totals();
+  const parts = [];
+  if (t.lump>0) parts.push(`start with <b>${eur(t.lump)}</b>`);
+  if (t.monthly>0) parts.push(`add <b>${eur(t.monthly)}</b> every month`);
+  $('summary').innerHTML = !items.length || R.paid===0
+    ? 'Choose an amount and at least one fund to see a result.'
+    : `If you ${parts.join(' and ')} for <b>${S.years} years</b>, you put in ${eur(R.paid)} yourself. With steady growth that could become about <b>${eur(R.value)}</b>, which is <b>${mult.toFixed(1)}×</b> what you put in.`;
+
+  renderChart(R, lo, hi);
+  renderFundTable(R);
+  saveHash();
+}
+
+function renderFundTable(R){
+  const t = $('fund-table');
+  if (!R.st.length){ t.innerHTML = '<tr><td class="help">No fund selected yet.</td></tr>'; return; }
+  t.innerHTML = `<thead><tr><th>Fund</th><th>Per month</th><th>Start</th><th>You put in</th><th>Could be worth</th></tr></thead><tbody>` +
+    R.st.map(s => `<tr><td><span class="dot" style="background:var(--f-${s.f.id});margin-right:6px"></span>${esc(s.f.short)}</td>
+      <td>${eur(s.monthly)}</td><td>${eur(s.lump)}</td><td>${eur(s.paid)}</td><td><b>${eur(s.V)}</b></td></tr>`).join('') +
+    `</tbody>` + (R.st.length>1 ? `<tfoot><tr><td>Total</td><td>${eur(R.st.reduce((a,s)=>a+s.monthly,0))}</td><td>${eur(R.st.reduce((a,s)=>a+s.lump,0))}</td><td>${eur(R.paid)}</td><td>${eur(R.value)}</td></tr></tfoot>` : '');
+}
+
+/* ================= CHART (plain SVG, no libraries) ================= */
+let lastChart = null;
+function niceStep(raw){ const p = Math.pow(10, Math.floor(Math.log10(raw||1))), f = raw/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
+function renderChart(R, lo, hi){
+  lastChart = [R, lo, hi];
+  const accent = css('--accent'), neutral = css('--neutral'), text2 = css('--text-2'), grid = css('--grid'), surf = css('--surface');
+  $('legend').innerHTML = `<span><i class="area" style="background:${neutral};opacity:.45"></i>Money you put in</span>
+    <span><i style="border-color:${accent}"></i>Total value</span>
+    <span><i class="dash" style="border-color:${accent}"></i>Better / worse years (±${BAND}%)</span>`;
+  const svg = $('chart'), box = $('chart-box');
+  const W = box.clientWidth || 800, H = box.clientHeight || 330, m = {l:58, r:14, t:10, b:28};
+  const n = R.yearly.length;
+  if (!n){ svg.innerHTML=''; return; }
+  const xs = i => m.l + (n<=1 ? (W-m.l-m.r)/2 : i*(W-m.l-m.r)/(n-1));
+  const maxV = Math.max(1, ...hi.yearly.map(y=>y.value), ...R.yearly.map(y=>y.paid));
+  const step = niceStep(maxV/5), yMax = Math.ceil(maxV/step)*step;
+  const ys = v => H - m.b - v/yMax*(H-m.t-m.b);
+  const ax = v => v>=1e6 ? '€'+(v/1e6).toFixed(v%1e6?1:0)+'M' : v>=1000 ? '€'+Math.round(v/1000)+'k' : '€'+v;
+  let g = '';
+  for (let v=0; v<=yMax+1e-6; v+=step){
+    g += `<line x1="${m.l}" x2="${W-m.r}" y1="${ys(v)}" y2="${ys(v)}" stroke="${v===0?text2:grid}"/>`;
+    g += `<text x="${m.l-8}" y="${ys(v)+4}" text-anchor="end" font-size="12" fill="${text2}">${ax(v)}</text>`;
+  }
+  const every = Math.max(1, Math.ceil(n/10));
+  R.yearly.forEach((y,i) => { if (y.year%every===0 || n<=12) g += `<text x="${xs(i)}" y="${H-8}" text-anchor="middle" font-size="12" fill="${text2}">${y.year}</text>`; });
+  const line = arr => arr.map((v,i)=>`${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).join(' ');
+  const paid = R.yearly.map(y=>y.paid), val = R.yearly.map(y=>y.value);
+  // growth area between paid and value
+  g += `<path d="M${line(val).split(' ').join(' L')} L${paid.map((v,i)=>`${xs(i).toFixed(1)},${ys(v).toFixed(1)}`).reverse().join(' L')} Z" fill="${accent}" opacity=".12"/>`;
+  g += `<path d="M${xs(0)},${ys(0)} L${line(paid).split(' ').join(' L')} L${xs(n-1)},${ys(0)} Z" fill="${neutral}" opacity=".35"/>`;
+  g += `<polyline points="${line(hi.yearly.map(y=>y.value))}" fill="none" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  g += `<polyline points="${line(lo.yearly.map(y=>y.value))}" fill="none" stroke="${accent}" stroke-width="1.5" stroke-dasharray="4 4"/>`;
+  g += `<polyline points="${line(val)}" fill="none" stroke="${accent}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  g += `<circle cx="${xs(n-1)}" cy="${ys(val[n-1])}" r="4.5" fill="${accent}" stroke="${surf}" stroke-width="2"/>`;
+  g += `<line id="xh" y1="${m.t}" y2="${H-m.b}" stroke="${text2}" opacity="0"/><g id="xhd"></g>`;
+  g += `<rect id="hit" x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}" fill="transparent"/>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = g;
+
+  const tip = $('tip'), xh = svg.querySelector('#xh'), dots = svg.querySelector('#xhd');
+  const show = cx => {
+    const r = svg.getBoundingClientRect(), x = (cx - r.left) * (W / r.width);
+    const i = Math.max(0, Math.min(n-1, Math.round((x-m.l) / ((W-m.l-m.r)/Math.max(1,n-1)))));
+    xh.setAttribute('x1', xs(i)); xh.setAttribute('x2', xs(i)); xh.setAttribute('opacity', .5);
+    dots.innerHTML = [val[i], paid[i]].map((v,k)=>`<circle cx="${xs(i)}" cy="${ys(v)}" r="4" fill="${k?neutral:accent}" stroke="${surf}" stroke-width="2"/>`).join('');
+    tip.innerHTML = `<b>After ${R.yearly[i].year} year${R.yearly[i].year>1?'s':''}</b>
+      <div class="r"><span>Total value</span><span><b style="display:inline;margin:0">${eur(val[i])}</b></span></div>
+      <div class="r"><span>You put in</span><span>${eur(paid[i])}</span></div>
+      <div class="r"><span>Growth</span><span>+${eur(val[i]-paid[i])}</span></div>
+      <div class="r" style="color:var(--text-3)"><span>Range</span><span>${eur(lo.yearly[i].value)} – ${eur(hi.yearly[i].value)}</span></div>`;
+    tip.hidden = false;
+    const px = xs(i) * (r.width / W), tw = tip.offsetWidth;
+    tip.style.left = (px + 14 + tw > r.width ? px - tw - 14 : px + 14) + 'px';
+    tip.style.top = '8px';
+  };
+  const hide = () => { tip.hidden = true; xh.setAttribute('opacity', 0); dots.innerHTML = ''; };
+  const hit = svg.querySelector('#hit');
+  hit.addEventListener('mousemove', e => show(e.clientX));
+  hit.addEventListener('mouseleave', hide);
+  hit.addEventListener('touchstart', e => show(e.touches[0].clientX), {passive:true});
+  hit.addEventListener('touchmove', e => show(e.touches[0].clientX), {passive:true});
+}
+window.addEventListener('resize', () => { if (lastChart) renderChart(...lastChart); });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => update());
+
+/* ================= MODES, SHARING, INIT ================= */
+function setMode(mode){
+  if (mode===S.mode) return;
+  const on = onFunds();
+  if (mode==='eur'){
+    plan().forEach(x => { S.funds[x.f.id].monthly = Math.round(x.monthly); S.funds[x.f.id].lump = Math.round(x.lump); });
+  } else {
+    const t = totals(), key = t.monthly>0 ? 'monthly' : 'lump';
+    S.lump = Math.round(t.lump); S.monthly = Math.round(t.monthly);
+    S.mode = mode;
+    setTop();
+    spread(on, on.map(f => S.funds[f.id][key]));
+    syncMode(); return;
+  }
+  S.mode = mode; syncMode(); buildFunds(); update();
+}
+function syncMode(){ $('mode-pct').classList.toggle('on', S.mode==='pct'); $('mode-eur').classList.toggle('on', S.mode==='eur'); }
+
+function bindPair(key, rId, nId, min, max){
+  const r = $(rId), n = $(nId);
+  const h = e => { let v = Math.min(max, Math.max(min, num(e.target.value))); if (key==='years') v = Math.round(v); S[key] = v; if (e.target!==r) r.value = v; if (e.target!==n) n.value = v; update(); };
+  r.addEventListener('input', h); n.addEventListener('change', h); n.addEventListener('input', e => { if (e.target.value!=='') h(e); });
+}
+function setTop(){ [['lump','lump'],['monthly','monthly'],['years','years']].forEach(([k,id]) => { $(id+'-r').value = S[k]; $(id+'-n').value = S[k]; }); }
+
+function saveHash(){ try { history.replaceState(null,'','#'+btoa(unescape(encodeURIComponent(JSON.stringify(S))))); } catch(e){} }
+function loadHash(){
+  try {
+    if (location.hash.length>1){
+      const o = JSON.parse(decodeURIComponent(escape(atob(location.hash.slice(1))))), d = defaults();
+      S = {...d, ...o, funds:{}};
+      FUNDS.forEach(f => S.funds[f.id] = {...d.funds[f.id], ...((o.funds||{})[f.id]||{})});
+    }
+  } catch(e){ S = defaults(); }
+}
+function render(){ setTop(); syncMode(); syncPreset(); buildReturns(); buildFunds(); update(); }
+
+bindPair('lump','lump-r','lump-n',0,10000000);
+bindPair('monthly','monthly-r','monthly-n',0,1000000);
+bindPair('years','years-r','years-n',1,40);
+$('mode-pct').onclick = () => setMode('pct');
+$('mode-eur').onclick = () => setMode('eur');
+$('preset-hist').onclick = () => applyPreset('hist');
+$('preset-caut').onclick = () => applyPreset('caut');
+$('preset-avg').onclick = () => applyPreset('avg');
+$('share-btn').onclick = async () => {
+  saveHash();
+  try { await navigator.clipboard.writeText(location.href); $('share-msg').textContent = 'Link copied!'; }
+  catch(e){ $('share-msg').textContent = 'Copy the address bar to share your plan.'; }
+  setTimeout(() => $('share-msg').textContent = '', 3000);
+};
+$('reset-btn').onclick = () => { history.replaceState(null,'',location.pathname); S = defaults(); render(); };
+loadHash();
+render();
+</script>
+</body>
+</html>
